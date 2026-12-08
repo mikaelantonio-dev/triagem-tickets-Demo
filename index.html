@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Triagem de Tickets · demo</title>
+<link rel="icon" href="img/icon32.png">
+<link rel="stylesheet" href="painel.css">
+<script src="tema.js"></script>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">
+    <span class="logo" aria-hidden="true">TT</span>
+    <div class="txt">
+      <h1>Triagem de Tickets <span>demo</span></h1>
+      <span class="sub">Consulta o rastreio, separa o que encaminhar para a base e monta a resposta pronta. Dados fictícios.</span>
+    </div>
+  </div>
+  <div class="conexao">
+    <span id="con-pill" class="pill cinza">Rastreio: verificando…</span>
+    <button class="btn" id="con-check">Verificar conexão</button>
+    <button class="btn tema" id="tema" aria-label="Alternar tema claro ou escuro">Tema escuro</button>
+  </div>
+</header>
+
+<nav class="abas" role="tablist">
+  <button role="tab" aria-selected="true" data-aba="fila" id="tab-fila">Fila do dia</button>
+  <button role="tab" aria-selected="false" data-aba="hist" id="tab-hist">Histórico</button>
+  <button role="tab" aria-selected="false" data-aba="enc" id="tab-enc">Mensagem para a base</button>
+  <button role="tab" aria-selected="false" data-aba="cep" id="tab-cep">CEPs</button>
+  <button role="tab" aria-selected="false" data-aba="conf" id="tab-conf">Configurações</button>
+</nav>
+
+<main>
+  <!-- FILA -->
+  <section id="v-fila">
+    <ol class="passos" id="passos">
+      <li id="p1"><span class="n">1</span>Carregar a planilha</li>
+      <li id="p2"><span class="n">2</span>Consultar o rastreio</li>
+      <li id="p3"><span class="n">3</span>Tratar os tickets</li>
+      <li id="p4"><span class="n">4</span>Baixar planilha e encaminhar</li>
+    </ol>
+    <div class="barra">
+      <button class="arquivo" id="btn-arq" type="button">Carregar planilha (.xlsx)</button><button class="btn" id="btn-exemplo" type="button">Usar planilha de exemplo</button><input type="file" id="arq" accept=".xlsx,.xls,.csv" hidden>
+      <div class="campo"><label for="aba">Aba</label><select id="aba" disabled><option>—</option></select></div>
+      <div class="campo"><label for="assist">Atendente</label><select id="assist" disabled><option value="">Todos</option></select></div>
+      <span class="cresce"></span>
+      <span class="pill cinza" id="contador" title="Remessas pesquisadas hoje (zera à meia-noite)">Pesquisadas hoje: 0</span>
+      <button class="btn primario" id="consultar" disabled>Consultar rastreio</button>
+      <button class="btn" id="pausar" hidden>Pausar</button>
+      <button class="btn" id="baixar" disabled>Baixar planilha pintada</button>
+    </div>
+    <div class="progresso" id="prog" hidden><div class="trilho"><div class="cheio" id="prog-cheio"></div></div><span id="prog-txt"></span><span id="prog-ritmo" class="muted"></span></div>
+
+    <div class="filtros" id="chips"></div>
+    <div class="filtros2">
+      <div class="campo"><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option></select></div>
+      <div class="campo"><label for="f-sit">Situação</label><select id="f-sit"><option value="">Todas</option></select></div>
+      <div class="campo"><label for="f-vip">VIP</label><select id="f-vip"><option value="">Todos</option><option value="1">Só VIP</option><option value="0">Sem VIP</option></select></div>
+      <div class="campo"><label for="f-trab">Trabalho</label><select id="f-trab"><option value="">Todos</option><option value="pendente">Pendentes</option><option value="feito">Feitos</option></select></div>
+      <div class="campo cresce"><label for="f-busca">Buscar remessa</label><input type="text" id="f-busca" placeholder="TT…"></div>
+    </div>
+
+    <div class="grade">
+      <div class="painel">
+        <div class="tabela-wrap"><table class="tabela" id="tab-fila-t">
+          <thead><tr><th></th><th>Remessa</th><th>Tipo</th><th>Base destino</th><th>Ação / situação</th><th>Último evento</th><th>Trabalho</th></tr></thead>
+          <tbody id="fila-corpo"></tbody>
+        </table></div>
+        <div class="vazio" id="fila-vazio">
+          <h2>Comece carregando a planilha de tickets</h2>
+          <ol>
+            <li>Clique em <b>Usar planilha de exemplo</b> (ou carregue a planilha da pasta <code>exemplo/</code>).</li>
+            <li>Clique em <b>Consultar rastreio</b>. A ferramenta consulta uma remessa a cada 1,5 segundo (dá para mudar em Configurações) e pinta cada ticket.</li>
+            <li>Clique num ticket para ver o rastreio, a frase pronta e a linha de encaminhamento.</li>
+            <li>No fim, <b>Baixar planilha pintada</b> devolve a mesma planilha, só com as linhas coloridas.</li>
+            <li class="muted">Versão demo: o rastreio é simulado e todos os dados são fictícios.</li>
+          </ol>
+        </div>
+      </div>
+      <aside class="painel detalhe" id="detalhe"><div class="vazio"><p>Clique num ticket para ver os detalhes.</p></div></aside>
+    </div>
+  </section>
+
+  <!-- HISTÓRICO -->
+  <section id="v-hist" hidden>
+    <div class="barra">
+      <div class="campo"><label for="h-dia">Dia</label><select id="h-dia"><option value="">Todos</option></select></div>
+      <div class="campo"><label for="h-cor">Ação</label><select id="h-cor"><option value="">Todas</option></select></div>
+      <div class="campo"><label for="h-sit">Situação</label><select id="h-sit"><option value="">Todas</option></select></div>
+      <div class="campo cresce"><label for="h-busca">Buscar remessa</label><input type="text" id="h-busca" placeholder="TT…"></div>
+      <button class="btn" id="h-baixar">Baixar histórico (.xlsx)</button>
+      <button class="btn" id="h-limpar">Limpar histórico</button>
+    </div>
+    <div class="confirmar" id="h-confirmar" hidden>
+      <span>Apagar todo o histórico deste navegador? Isso não pode ser desfeito.</span>
+      <button class="btn perigo" id="h-sim">Apagar</button><button class="btn" id="h-nao">Cancelar</button>
+    </div>
+    <div class="grade">
+      <div class="painel">
+        <div class="tabela-wrap"><table class="tabela">
+          <thead><tr><th></th><th>Data</th><th>Remessa</th><th>Tipo</th><th>Situação</th><th>Trabalho</th></tr></thead>
+          <tbody id="hist-corpo"></tbody>
+        </table></div>
+        <div class="vazio" id="hist-vazio"><p>Ainda não há tickets consultados. O histórico guarda os últimos 30 dias, só neste navegador.</p></div>
+      </div>
+      <aside class="painel detalhe" id="h-detalhe"><div class="vazio"><p>Clique num registro para ver a mensagem e a frase usadas.</p></div></aside>
+    </div>
+  </section>
+
+  <!-- MENSAGEM PARA A BASE -->
+  <section id="v-enc" hidden>
+    <div class="barra">
+      <div class="campo"><label for="enc-saud">Saudação</label><select id="enc-saud"><option>Bom dia!</option><option selected>Boa tarde!</option><option>Boa noite!</option></select></div>
+      <div class="campo"><label for="enc-grupo">Agrupar</label><select id="enc-grupo"><option value="tipo">Por tipo de ticket</option><option value="base">Por base</option></select></div>
+      <label class="check"><input type="checkbox" id="enc-pend" checked> Só pendentes</label>
+      <span class="cresce"></span>
+      <button class="btn primario" id="enc-copiar">Copiar mensagem</button>
+    </div>
+    <p class="nota" id="enc-info"></p>
+    <textarea id="enc-texto" class="mensagem" aria-label="Mensagem para o grupo das bases"></textarea>
+  </section>
+
+  <!-- CEPs -->
+  <section id="v-cep" hidden>
+    <div class="grade">
+      <div class="painel">
+        <div class="barra">
+          <button class="arquivo" id="cep-btn-arq" type="button">Carregar planilha (.xlsx)</button><button class="btn" id="cep-btn-exemplo" type="button">Usar exemplo</button>
+          <input type="file" id="cep-arq" accept=".xlsx,.xls,.csv" hidden>
+          <span class="cresce"></span>
+          <button class="btn primario" id="cep-consultar" disabled>Buscar CEP</button>
+          <button class="btn" id="cep-pausar" hidden>Pausar</button>
+          <button class="btn" id="cep-baixar" disabled>Baixar planilha com CEP</button>
+        </div>
+        <div class="progresso" id="cep-prog" hidden><div class="trilho"><div class="cheio" id="cep-prog-cheio"></div></div><span id="cep-prog-txt"></span><span id="cep-prog-ritmo" class="muted"></span></div>
+        <div class="filtros2">
+          <div class="campo cresce"><label for="cep-busca">Buscar pedido ou CEP</label><input type="text" id="cep-busca" placeholder="PD… ou 55014…"></div>
+          <div class="campo"><label for="cep-filtro">Região</label><select id="cep-filtro"><option value="">Todas</option><option value="vazio">Sem região</option></select></div>
+        </div>
+        <div class="tabela-wrap"><table class="tabela">
+          <thead><tr><th>Pedido</th><th>CEP</th><th>Região</th></tr></thead>
+          <tbody id="cep-corpo"></tbody>
+        </table></div>
+        <div class="vazio" id="cep-vazio">
+          <h2>Busca o CEP de cada pedido e acha a região</h2>
+          <ol>
+            <li>Clique em <b>Usar exemplo</b> ou carregue uma planilha com o número do pedido na primeira coluna.</li>
+            <li>Clique em <b>Buscar CEP</b>. Ele pega só o CEP do destinatário e acha a região pelo cadastro ao lado.</li>
+            <li><b>Baixar planilha com CEP</b>: a mesma planilha, com as colunas <b>CEP</b> e <b>Região</b> logo após a primeira. Sem pintar.</li>
+          </ol>
+        </div>
+      </div>
+      <aside class="painel bloco" id="cep-cadastro">
+        <h2>Cadastro de regiões</h2>
+        <p class="nota">Uma linha por faixa: <code>começo do CEP;Região</code>. Ex.: <code>55014;Caruaru Centro</code>. A ferramenta casa pelo começo do CEP (a faixa mais específica ganha). Fica salvo neste navegador.</p>
+        <div class="linha" style="align-items:end">
+          <div class="campo cresce"><label for="cep-cad-busca">Buscar no cadastro</label><input type="text" id="cep-cad-busca" placeholder="região ou CEP"></div>
+          <button class="btn" id="cep-cad-importar-btn" title="Carregar uma lista de CEP;Região (.csv ou .xlsx)">Importar lista</button>
+          <input type="file" id="cep-cad-importar" accept=".csv,.xlsx,.xls" hidden>
+          <button class="btn" id="cep-cad-salvar" title="Baixar o cadastro para guardar ou passar para outro computador">Salvar lista</button>
+          <button class="btn perigo" id="cep-cad-limpar" title="Apagar todo o cadastro de regiões">Limpar</button>
+        </div>
+        <div class="confirmar" id="cep-cad-confirmar" hidden>
+          <span>Apagar todas as faixas cadastradas? Isso não pode ser desfeito.</span>
+          <button class="btn perigo" id="cep-cad-limpar-sim">Apagar tudo</button><button class="btn" id="cep-cad-limpar-nao">Cancelar</button>
+        </div>
+        <div class="linha" style="align-items:end">
+          <div class="campo"><label for="cep-cad-p">Começo do CEP</label><input type="text" id="cep-cad-p" inputmode="numeric" placeholder="55014"></div>
+          <div class="campo cresce"><label for="cep-cad-r">Região</label><input type="text" id="cep-cad-r" placeholder="Caruaru Centro"></div>
+          <button class="btn primario" id="cep-cad-add">Adicionar</button>
+        </div>
+        <div class="tabela-wrap" style="max-height:48vh"><table class="tabela">
+          <thead><tr><th>Começo do CEP</th><th>Região</th><th></th></tr></thead>
+          <tbody id="cep-cad-corpo"></tbody>
+        </table></div>
+        <p class="nota" id="cep-cad-vazio">Nenhuma faixa cadastrada ainda.</p>
+      </aside>
+    </div>
+  </section>
+
+  <!-- CONFIG -->
+  <section id="v-conf" hidden>
+    <div class="conf">
+      <div class="painel bloco">
+        <h2>Responsáveis por base</h2>
+        <p class="nota">Uma linha por base: <code>BASE;@Nome</code>. É usado para marcar o responsável na mensagem para a base. Se a planilha tiver a coluna <b>LIDER</b>, ela tem prioridade.</p>
+        <textarea id="c-resp" class="mensagem" placeholder="Base Recife 01;@Nome do responsável&#10;Base Olinda 02;@Nome do responsável"></textarea>
+        <div class="acoes"><button class="btn primario" id="c-salvar">Salvar</button><button class="btn" id="c-da-planilha">Puxar da planilha carregada</button></div>
+      </div>
+      <div class="painel bloco">
+        <h2>Velocidade da pesquisa</h2>
+        <p class="nota">A ferramenta consulta uma remessa por vez, no ritmo de uma pessoa: normalmente só 1 consulta por remessa (o rastreio). A cada 20 remessas ele faz uma pausa de 30 segundos.</p>
+        <div class="linha">
+          <div class="campo"><label for="c-vel">Velocidade</label><select id="c-vel">
+            <option value="normal">Padrão: 1 remessa a cada 1,5 s</option>
+            <option value="rapido">Rápido: direto, sem espera</option>
+            <option value="personalizado">Personalizado</option></select></div>
+          <div class="campo" id="c-seg-campo" hidden><label for="c-seg">Segundos por remessa (mín. 1,5)</label><input type="text" id="c-seg" value="1,5" inputmode="numeric"></div>
+        </div>
+        <label class="check"><input type="checkbox" id="c-pausa-curta" checked> Fazer uma pausa de 30 s a cada 20 remessas</label>
+        <p class="nota" id="c-hoje"></p>
+        <h2>Privacidade</h2>
+        <p class="nota">A planilha e o rastreio ficam só neste navegador. Ela não guarda nome, telefone, CPF ou endereço do destinatário, e o histórico apaga sozinho o que tiver mais de 30 dias.</p>
+      </div>
+    </div>
+  </section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script src="lib/xlsx.full.min.js"></script>
+<script src="lib/exceljs.min.js"></script>
+<script src="armazenamento.js"></script>
+<script src="api-simulada.js"></script>
+<script src="regras.js"></script>
+<script src="painel.js"></script>
+</body>
+</html>
