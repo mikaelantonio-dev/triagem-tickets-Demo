@@ -32,7 +32,7 @@ Todo dia eu tratava de 80 a 100 tickets. Para cada um, precisava consultar o ras
 
 ## Como rodar
 
-**Online:** ative o GitHub Pages neste repositório (Settings → Pages → branch `main`, pasta `/root`) e abra o link.
+**Online:** https://mikaelantonio-dev.github.io/triagem-tickets-Demo/
 
 **No computador:**
 ```bash
